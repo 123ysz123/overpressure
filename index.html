@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070908">
+  <title>OVERPRESSURE — 核爆效应模拟台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23070908'/%3E%3Ccircle cx='20' cy='20' r='13' fill='none' stroke='%23d6ff3f' stroke-width='2' stroke-dasharray='3 3'/%3E%3Cpath d='M20 12l7 13H13z' fill='%23ffb627'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-basemap="sat" data-phase="preview">
+
+  <!-- ══════════════ TOP BAR ══════════════ -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="15.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3"/>
+        <circle cx="20" cy="20" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M20 4v8M20 28v8M4 20h8M28 20h8" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M20 13.5l6 10.5h-12z" fill="currentColor"/>
+      </svg>
+      <div class="brand-text">
+        <div class="brand-line">
+          <span class="brand-name">OVERPRESSURE</span>
+          <span class="brand-tag">NUCLEAR EFFECTS SIMULATOR</span>
+        </div>
+        <div class="brand-sub">核爆效应模拟台 <span>／</span> 物理推演 · 地理信息 · 效应可视化</div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="top-stat">
+        <span class="ts-label">SIM CLOCK</span>
+        <span class="ts-value" id="clockZulu">00:00:00</span>
+        <span class="ts-unit">UTC</span>
+      </div>
+      <div class="top-stat ts-coords">
+        <span class="ts-label">GZ LOCK</span>
+        <span class="ts-value" id="topCoords">0.0000N 160.0000W</span>
+      </div>
+      <div class="top-stat">
+        <span class="ts-label">STATE</span>
+        <span class="ts-value signal" id="topStatus">PREVIEW / 待命</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span class="sim-badge" title="教育用途的核爆效应模拟：不含真实事件或地点预设，不代表针对任何国家、城市或人群"><span>EDUCATION ONLY</span><span class="sim-cn">教育用途 · 教育目的</span></span>
+      <button class="icon-btn" id="audioBtn" type="button" aria-pressed="true" title="切换音效">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3v11l-4-3H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path class="audio-wave" d="M12.5 7c1.2 1.6 1.2 4.4 0 6M15 5c2.4 2.8 2.4 7.2 0 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="audio-mute" d="M13 7.5l4 5M17 7.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span id="audioLabel">AUDIO ON</span>
+      </button>
+      <button class="icon-btn" id="helpBtn" type="button" title="操作指南与模型说明">
+        <span class="help-q">?</span>
+        <span>MANUAL</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══════════════ WORKSPACE ══════════════ -->
+  <main class="workspace">
+
+    <!-- ───────── LEFT PANEL : CONFIGURATION ───────── -->
+    <aside class="panel panel-left" id="leftPanel" aria-label="参数配置">
+      <div class="panel-scroll">
+
+        <div class="panel-intro">
+          <span class="pi-kicker">TARGET PACKAGE</span>
+          <span class="pi-cn">目标配置包</span>
+          <span class="pi-serial">OP-07 / REV.26</span>
+        </div>
+
+        <!-- 01 WEAPON -->
+        <section class="sec sec-weapon">
+          <div class="sec-head">
+            <span class="sec-idx">01</span>
+            <h2>弹头</h2>
+            <span class="sec-en">WARHEAD</span>
+            <span class="sec-rule"></span>
+          </div>
+          <div class="weapon-card" id="weaponCard">
+            <div class="wc-top">
+              <span class="wc-idx" id="wcIdx">W-07</span>
+              <span class="wc-class" id="wcClass">战略 · STRATEGIC</span>
+            </div>
+            <div class="wc-main">
+              <div class="wc-icon" id="wcIcon"></div>
+              <div class="wc-titles">
+                <div class="wc-name" id="wcName">B83</div>
+                <div class="wc-cn" id="wcCn">B83 战略核航弹</div>
+              </div>
+              <div class="wc-yield">
+                <span class="wc-yield-val" id="wcYield">1.2</span>
+                <span class="wc-yield-unit" id="wcYieldUnit">Mt</span>
+              </div>
+            </div>
+            <div class="wc-meta">
+              <div><span>类型 TYPE</span><b id="wcType">可变当量热核航弹</b></div>
+              <div><span>平台 PLATFORM</span><b id="wcPlatform">B-2A · B-52H</b></div>
+              <div><span>来源 ORIGIN</span><b id="wcOrigin">美国 · 1983</b></div>
+            </div>
+            <div class="wc-barcode" aria-hidden="true"></div>
+          </div>
+          <button class="btn btn-ghost btn-armory" id="openArmoryBtn" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.5"/><path d="M15 13l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>打开弹头库</span>
+            <em>CHANGE WARHEAD</em>
+            <kbd>W</kbd>
+          </button>
+        </section>
+
+        <!-- 02 YIELD -->
+        <section class="sec sec-yield">
+          <div class="sec-head">
+            <span class="sec-idx">02</span>
+            <h2>当量</h2>
+            <span class="sec-en">YIELD</span>
+            <span class="sec-rule"></span>
+            <span class="mini-badge" id="yieldBadge">NOMINAL</span>
+            <button class="mini-toggle" id="compareToggle" type="button" aria-pressed="false" title="叠加第二组效应环进行当量对比（B 按自身最优空爆计算）">对比 B</button>
+          </div>
+          <div class="yield-display">
+            <div class="yield-input-wrap">
+              <input id="yieldInput" type="text" inputmode="decimal" value="1200" autocomplete="off" spellcheck="false" aria-label="当量数值（千吨）">
+              <span class="yield-unit" id="yieldUnit">kt</span>
+            </div>
+            <div class="yield-side">
+              <span class="yield-eq" id="yieldEq">= 1.2 Mt</span>
+              <button class="text-btn" id="yieldResetBtn" type="button">恢复标称</button>
+            </div>
+          </div>
+          <div class="range-wrap">
+            <input type="range" id="yieldSlider" class="range range-signal" min="-2" max="5" step="0.001" value="3.079" aria-label="当量对数滑块">
+            <div class="range-ticks" id="yieldTicks">
+              <span style="left:0%">0.01 kt</span>
+              <span style="left:28.57%">1 kt</span>
+              <span style="left:57.14%">100 kt</span>
+              <span style="left:85.71%">10 Mt</span>
+              <span style="left:100%">100 Mt</span>
+            </div>
+          </div>
+          <div class="cmp-block" id="cmpBlock" hidden>
+            <div class="cmp-head">
+              <span class="cmp-tag">B</span>
+              <span class="cmp-label">对比当量 <em>COMPARE</em></span>
+              <span class="cmp-input-wrap">
+                <input id="cmpYieldInput" type="text" inputmode="decimal" value="1000" autocomplete="off" spellcheck="false" aria-label="对比当量（千吨）">
+                <i>kt</i>
+              </span>
+              <span class="cmp-ratio" title="B 与 A 的 5 psi 半径之比">B/A 5 psi <b id="cmpRatio">—</b></span>
+            </div>
+            <div class="range-wrap">
+              <input type="range" id="cmpSlider" class="range range-cool" min="-2" max="5" step="0.001" value="3" aria-label="对比当量对数滑块">
+            </div>
+            <div class="cmp-meta">
+              <span class="cmp-a"><i></i>A <b id="cmpAVal">1.2 Mt</b> · 5 psi <b id="cmpAR5">7.40 km</b></span>
+              <span class="cmp-b"><i></i>B <b id="cmpBVal">1 Mt</b> · 5 psi <b id="cmpBR5">4.57 km</b></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 GEOMETRY -->
+        <section class="sec sec-geo">
+          <div class="sec-head">
+            <span class="sec-idx">03</span>
+            <h2>起爆几何</h2>
+            <span class="sec-en">BURST GEOMETRY</span>
+            <span class="sec-rule"></span>
+          </div>
+          <div class="seg" id="burstSeg" role="tablist" aria-label="起爆方式">
+            <button type="button" data-mode="air" class="active" role="tab" aria-selected="true">
+              <b>空爆</b><span>AIRBURST</span>
+            </button>
+            <button type="button" data-mode="surface" role="tab" aria-selected="false">
+              <b>触地</b><span>SURFACE</span>
+            </button>
+          </div>
+          <div class="hob-head">
+            <span class="field-label">起爆高度 <em>HOB</em></span>
+            <span class="hob-value"><b id="hobValue">3047</b><i>m</i></span>
+          </div>
+          <div class="range-wrap">
+            <input type="range" id="hobSlider" class="range range-amber" min="0" max="12000" step="10" value="3047" aria-label="起爆高度（米）">
+            <div class="opt-marker" id="hobOptMarker" style="left:28%"><span>OPT</span></div>
+          </div>
+          <div class="hob-meta">
+            <span class="hob-regime" id="hobRegime">OPTIMAL AIRBURST</span>
+            <span class="hob-ratio" id="hobRatio">0.82 × H<sub>opt</sub></span>
+            <button class="text-btn" id="hobOptBtn" type="button">设为最优高度</button>
+          </div>
+          <div class="schematic">
+            <svg id="hobSchematic" viewBox="0 0 320 98" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+          </div>
+        </section>
+
+        <!-- 04 ENVIRONMENT + EXPOSURE -->
+        <section class="sec sec-env">
+          <div class="sec-head">
+            <span class="sec-idx">04</span>
+            <h2>环境与暴露</h2>
+            <span class="sec-en">ENVIRONMENT</span>
+            <span class="sec-rule"></span>
+          </div>
+          <div class="wind-wrap">
+            <div class="compass" title="拖动旋转，或聚焦后用方向键调整；箭头指向放射性沉降羽流的下风向" role="slider" tabindex="0" aria-label="风向（拖动或方向键旋转）" aria-valuemin="0" aria-valuemax="359" aria-valuenow="70">
+              <svg id="windDial" viewBox="0 0 80 80" aria-hidden="true"></svg>
+            </div>
+            <div class="wind-controls">
+              <div class="wind-line">
+                <span>风矢方向 <em>TO</em></span>
+                <b id="windDirLabel">112° ESE</b>
+              </div>
+              <input type="range" id="windDirSlider" class="range range-cool" min="0" max="359" step="1" value="112" aria-label="风矢方向">
+              <div class="wind-line">
+                <span>风速 <em>SPEED</em></span>
+                <b id="windSpeedLabel">12 km/h</b>
+              </div>
+              <input type="range" id="windSpeedSlider" class="range range-cool" min="0" max="80" step="1" value="12" aria-label="风速">
+            </div>
+          </div>
+          <div class="fallout-note" id="falloutNote">
+            <span class="fn-dot"></span>
+            <span id="falloutNoteText">空爆高度充分 · 局部沉降可忽略</span>
+          </div>
+          <div class="density-block">
+            <div class="subhead"><span>暴露人口密度 <em>POPULATION DENSITY</em></span><span class="subhead-note">均质环带模型</span></div>
+            <div class="density-bars" id="densityBars" role="group" aria-label="人口密度"></div>
+            <div class="density-meta">
+              <span id="densityLabel">城市建成区 <em>URBAN</em></span>
+              <b id="densityValue">≈ 4,500 人/km²</b>
+            </div>
+          </div>
+        </section>
+
+        <div class="panel-footnote">
+          <span>MODEL</span> CEX-62.2 / GLASSTONE &amp; DOLAN 1977 · 估算值，非精确预测<br>
+          <span>NOTICE</span> 本工具不含真实事件或地点预设，不代表针对任何国家、城市或人群
+        </div>
+      </div>
+    </aside>
+
+    <!-- ───────── CENTER : MAP ───────── -->
+    <section class="map-wrap" id="mapWrap" aria-label="爆心地图">
+      <div id="map"></div>
+      <div class="map-grade" aria-hidden="true"></div>
+      <div class="map-scan" aria-hidden="true"></div>
+      <div class="map-vignette" aria-hidden="true"></div>
+      <div class="map-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+      <!-- target card -->
+      <div class="target-card" id="targetCard">
+        <div class="tc-top">
+          <span class="tc-id">GZ-01</span>
+          <span class="tc-status" id="tcStatus"><i></i> PREVIEW</span>
+        </div>
+        <div class="tc-name" id="targetName">太平洋 · 无人海域</div>
+        <div class="tc-region" id="targetRegion">公海 · 无常住人口</div>
+        <div class="tc-coords" id="targetCoords">0.0000°N / 160.0000°W</div>
+        <div class="tc-tags">
+          <span id="tcBurst">AIRBURST · 3047 m</span>
+          <span id="tcWeapon">B83 · 1.2 Mt</span>
+        </div>
+      </div>
+      <div class="aftermath-badge" id="aftermathBadge" aria-live="polite">
+        <i></i><span>AFTERMATH</span><b id="aftermathClock">T+ 00:00</b>
+      </div>
+      <div class="shock-hud" id="shockHud" aria-live="off">
+        <div class="sh-top">
+          <span class="sh-title">冲击波前沿 <em>SHOCK FRONT</em></span>
+          <span class="sh-state" id="shockState">波至倒计时</span>
+        </div>
+        <div class="sh-bar"><div class="sh-fill" id="shockFill"></div><i class="sh-mark" id="shockMark" title="5 psi 波至位置"></i></div>
+        <div class="sh-meta">
+          <span>5 psi 波至<b id="shockArr">—</b></span>
+          <span>正压持续<b id="shockPos">—</b></span>
+          <span class="sh-clock" id="shockClock">T+ 0.0 s</span>
+        </div>
+      </div>
+
+      <!-- search -->
+      <div class="map-search" id="mapSearch">
+        <div class="search-field">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 12.5L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input id="searchInput" type="text" placeholder="搜索城市、地点，或输入 0.00, -160.00" autocomplete="off" spellcheck="false" aria-label="搜索地点或输入经纬度">
+          <kbd>/</kbd>
+        </div>
+        <div class="search-results" id="searchResults" hidden></div>
+      </div>
+
+      <!-- map tools -->
+      <div class="map-tools" id="mapTools">
+        <div class="basemap-switch" id="basemapSwitch" role="group" aria-label="底图">
+          <button type="button" data-base="sat" class="active" title="卫星影像">SAT</button>
+          <button type="button" data-base="tac" title="战术底图">TAC</button>
+        </div>
+        <button class="map-tool-btn" id="fitBtn" type="button" title="重新取景至效应范围 (F)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span>FIT</span>
+        </button>
+        <div class="zoom-stack">
+          <button type="button" id="zoomInBtn" title="放大">+</button>
+          <button type="button" id="zoomOutBtn" title="缩小">−</button>
+        </div>
+      </div>
+
+      <!-- map footer bits -->
+      <div class="map-hint" id="mapHint">
+        <span class="mh-dot"></span>
+        点击地图重定位爆心 <i>·</i> 拖动准星微调 <i>·</i> 滚轮缩放
+      </div>
+      <div class="map-readout" id="mapReadout">CURSOR —</div>
+      <div class="map-attrib">TILES © ESRI · MAXAR · EARTHSTAR GEOGRAPHICS&nbsp;&nbsp;|&nbsp;&nbsp;MODEL: CEX-62.2 / G&amp;D 1977</div>
+
+      <!-- detonate dock -->
+      <div class="detonate-dock" id="detonateDock">
+        <div class="dock-side dock-left">
+          <span class="dock-k">FIRE CONTROL</span>
+          <span class="dock-v" id="dockStatus">SAFE / 待命</span>
+        </div>
+        <button class="detonate-btn" id="detonateBtn" type="button">
+          <span class="dt-stripes" aria-hidden="true"></span>
+          <span class="dt-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.4"/><path d="M20 8l10.4 18H9.6z" fill="currentColor"/><circle cx="20" cy="22" r="3.1" fill="#ffb627"/><path d="M20 25v7" stroke="#ffb627" stroke-width="2"/></svg>
+          </span>
+          <span class="dt-text">
+            <span class="dt-cn" id="dtCn">起爆</span>
+            <span class="dt-en" id="dtEn">DETONATE</span>
+          </span>
+          <span class="dt-note"><span id="dtNote">单击触发推演</span><i>SIMULATION</i></span>
+          <span class="dt-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="dock-reset" id="resetBtn" type="button" title="清除爆后状态，返回预览">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 1 1.8 4.3M4 5v4h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>RESET</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ───────── RIGHT PANEL : READOUT ───────── -->
+    <aside class="panel panel-right" id="rightPanel" aria-label="效应读数">
+      <div class="panel-scroll">
+
+        <div class="panel-intro">
+          <span class="pi-kicker">EFFECTS READOUT</span>
+          <span class="pi-cn">效应读数</span>
+          <span class="live-tag" id="liveTag"><i></i> LIVE</span>
+        </div>
+
+        <!-- OPTICAL FEED -->
+        <section class="feed-sec">
+          <div class="feed-head">
+            <span class="fh-title">光学观测 <em>OPTICAL FEED</em></span>
+            <span class="feed-status" id="feedStatus">STANDBY</span>
+          </div>
+          <div class="feed-frame" id="feedFrame">
+            <canvas id="feedCanvas"></canvas>
+            <div class="feed-grade"></div>
+            <div class="feed-ui">
+              <div class="fu-top"><span>CAM-02</span><span>长焦追踪 / 70MM</span></div>
+              <div class="fu-reticle"><i></i><i></i><i></i><i></i></div>
+              <div class="fu-time" id="feedTime">T+ 00.0</div>
+              <div class="fu-bottom"><span id="feedPlace">太平洋 · 无人海域</span><span id="feedState">NO SIGNAL / 待命</span></div>
+              <div class="fu-scan"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CASUALTY -->
+        <section class="sec sec-casualty">
+          <div class="cas-head">
+            <span class="cas-title">即时伤亡估算 <em>ACUTE CASUALTIES</em></span>
+            <span class="info-tip" title="均质人口密度模型，仅计入爆炸瞬时效应（冲击波、热辐射、早期辐射）；不含沉降、医疗、疏散与地形遮蔽。">i</span>
+          </div>
+          <div class="cas-grid">
+            <div class="cas-cell">
+              <span class="cas-label">死亡 <em>FATALITIES</em></span>
+              <div class="cas-num" id="casFatal">≈ 4.2 万</div>
+            </div>
+            <div class="cas-cell">
+              <span class="cas-label">受伤 <em>INJURIES</em></span>
+              <div class="cas-num amber" id="casInjury">≈ 6.4 万</div>
+            </div>
+          </div>
+          <div class="cas-sub">
+            <span id="casPop">暴露人口 ≈ 25.4 万</span>
+            <span id="casDensity">4,500 人/km²</span>
+          </div>
+        </section>
+
+        <!-- EFFECTS MATRIX -->
+        <section class="sec sec-effects">
+          <div class="sec-head">
+            <span class="sec-idx">E</span>
+            <h2>效应矩阵</h2>
+            <span class="sec-en">EFFECTS MATRIX</span>
+            <span class="sec-rule"></span>
+            <span class="sec-hint">点击切换图层</span>
+          </div>
+          <div class="fx-list" id="fxList">
+            <button class="fx-row" type="button" data-layer="fireball" aria-pressed="true">
+              <span class="fx-swatch" style="--c:#fff1c2"></span>
+              <span class="fx-name"><b>火球</b><em>FIREBALL</em><i>等离子体火球 · 物质汽化</i></span>
+              <span class="fx-val" id="fxFireball">200 m</span>
+            </button>
+            <button class="fx-row" type="button" data-layer="blast" aria-pressed="true">
+              <span class="fx-swatch" style="--c:#ff4b1f"></span>
+              <span class="fx-name"><b>20 psi 超压</b><em>OVERPRESSURE</em><i>重型结构倒塌 · 几乎无生还</i></span>
+              <span class="fx-val" id="fx20">680 m</span>
+            </button>
+            <button class="fx-row" type="button" data-layer="blast" aria-pressed="true">
+              <span class="fx-swatch" style="--c:#ff8a2a"></span>
+              <span class="fx-name"><b>5 psi 超压</b><em>OVERPRESSURE</em><i>民用建筑普遍损毁</i></span>
+              <span class="fx-val" id="fx5">1.62 km</span>
+            </button>
+            <button class="fx-row" type="button" data-layer="blast" aria-pressed="true">
+              <span class="fx-swatch" style="--c:#b7a98d"></span>
+              <span class="fx-name"><b>1 psi 超压</b><em>OVERPRESSURE</em><i>玻璃飞溅 · 轻微结构损伤</i></span>
+              <span class="fx-val" id="fx1">4.24 km</span>
+            </button>
+            <button class="fx-row" type="button" data-layer="thermal" aria-pressed="true">
+              <span class="fx-swatch" style="--c:#ffd24a"></span>
+              <span class="fx-name"><b>三度烧伤热辐射</b><em>THERMAL RADIATION</em><i>裸露皮肤瞬间重度烧伤</i></span>
+              <span class="fx-val" id="fxThermal">2.08 km</span>
+            </button>
+            <button class="fx-row" type="button" data-layer="radiation" aria-pressed="true">
+              <span class="fx-swatch" style="--c:#b6ff3b"></span>
+              <span class="fx-name"><b>早期核辐射</b><em>500 REM PROMPT DOSE</em><i id="fxRadNote">未防护人员约 50% 致死</i></span>
+              <span class="fx-val" id="fxRad">1.21 km</span>
+            </button>
+            <button class="fx-row" type="button" data-layer="fallout" aria-pressed="true">
+              <span class="fx-swatch" style="--c:#8fd14f"></span>
+              <span class="fx-name"><b>沉降羽流</b><em>FALLOUT PLUME</em><i id="fxFalloutNote">空爆充分 · 局部沉降可忽略</i></span>
+              <span class="fx-val" id="fxFallout">可忽略</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- TELEMETRY -->
+        <section class="sec sec-telemetry">
+          <div class="sec-head">
+            <span class="sec-idx">T</span>
+            <h2>爆轰遥测</h2>
+            <span class="sec-en">TELEMETRY</span>
+            <span class="sec-rule"></span>
+          </div>
+          <div class="telem-grid">
+            <div class="telem-cell"><span>5 psi 波至 <em>ARRIVAL</em></span><b><span id="tmArrival">3.6</span><i>s</i></b></div>
+            <div class="telem-cell"><span>正压持续 <em>PHASE</em></span><b><span id="tmPositive">1.0</span><i>s</i></b></div>
+            <div class="telem-cell"><span>热脉冲 <em>THERMAL</em></span><b><span id="tmPulse">1.4</span><i>s</i></b></div>
+            <div class="telem-cell"><span>等效震级 <em>SEISMIC</em></span><b><span id="tmSeismic">5.0</span><i>M<sub>L</sub></i></b></div>
+            <div class="telem-cell"><span>爆坑深度 <em>CRATER</em></span><b><span id="tmCrater">—</span><i id="tmCraterUnit"></i></b></div>
+            <div class="telem-cell"><span>爆高比 <em>HOB / H<sub>OPT</sub></em></span><b><span id="tmRatio">0.82</span><i>×</i></b></div>
+          </div>
+        </section>
+
+        <div class="panel-footnote">
+          <span>NOTE</span> 所有半径为地面投影距离；空爆时热辐射与早期辐射按斜距折算。沉降羽流为简化高斯形模型。
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ══════════════ CINEMA OVERLAY ══════════════ -->
+  <div class="cinema" id="cinema" aria-hidden="true">
+    <canvas id="cinemaCanvas"></canvas>
+    <div class="cinema-flash" id="cinemaFlash"></div>
+    <div class="cinema-grade"></div>
+    <div class="cinema-scan"></div>
+    <div class="cinema-vignette"></div>
+    <div class="cinema-ui">
+      <div class="cine-top">
+        <div class="cine-rec"><i></i> REC <span>OPTICAL FEED 02 / LONG-RANGE TRACKING</span></div>
+        <div class="cine-archive">SIMULATED ARCHIVE · 70MM · COLOR</div>
+      </div>
+      <div class="cine-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="cine-title" id="cineTitle">
+        <div class="ct-kicker">DETONATION CONFIRMED</div>
+        <div class="ct-main">起爆确认</div>
+        <div class="ct-sub"><span id="cineWeapon">B83</span><i>/</i><span id="cineYield">1.2 Mt</span><i>/</i><span id="cineHob">HOB 3047 m</span></div>
+      </div>
+      <div class="cine-bottom">
+        <div class="cb-left">
+          <span class="cb-label">GROUND ZERO</span>
+          <b id="cinePlace">太平洋 · 无人海域</b>
+          <span id="cineCoord">0.0000°N / 160.0000°W</span>
+        </div>
+        <div class="cb-right">
+          <span class="cb-label">MISSION CLOCK</span>
+          <b id="cineClock">T+ 00.00</b>
+          <span id="cineFrame">FRAME 0000</span>
+        </div>
+      </div>
+      <button class="cine-skip" id="skipCinemaBtn" type="button">跳过并直接看结果 <span>SKIP [SPACE]</span></button>
+    </div>
+  </div>
+
+  <!-- ══════════════ ARMORY MODAL ══════════════ -->
+  <div class="modal" id="armoryModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="弹头库">
+    <div class="modal-backdrop" data-close="armory"></div>
+    <div class="armory-panel">
+      <header class="armory-head">
+        <div class="ah-title">
+          <span class="m-kicker">WARHEAD LIBRARY <i>/</i> 8 ENTRIES</span>
+          <h2>弹头库 <span>WARHEAD LIBRARY</span></h2>
+        </div>
+        <div class="armory-filters" id="armoryFilters" role="group" aria-label="筛选"></div>
+        <button class="modal-close" type="button" data-close="armory" aria-label="关闭弹头库"><span>ESC</span><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      </header>
+      <div class="armory-sub">
+        <label class="armory-search">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 12.5L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input id="armoryQuery" type="text" placeholder="按名称或当量筛选：kt / Mt / 0.1–20 kt / &gt; 100 kt" autocomplete="off" spellcheck="false" aria-label="按名称或当量筛选弹头">
+        </label>
+        <span class="armory-count" id="armoryCount">显示 <b>8</b> / 8</span>
+      </div>
+      <div class="armory-grid" id="armoryGrid"></div>
+      <footer class="armory-foot">
+        <span><i class="legend-dot"></i> 选中弹头</span>
+        <span>点击卡片载入 <i>·</i> ESC 关闭 <i>·</i> 当量条为 0.01 kt — 100 Mt 对数刻度</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ══════════════ MANUAL MODAL ══════════════ -->
+  <div class="modal" id="helpModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="操作指南与模型说明">
+    <div class="modal-backdrop" data-close="help"></div>
+    <div class="help-panel">
+      <header class="help-head">
+        <div class="ah-title">
+          <span class="m-kicker">FIELD MANUAL <i>/</i> OP-07</span>
+          <h2>操作指南与模型说明 <span>FIELD MANUAL</span></h2>
+        </div>
+        <button class="modal-close" type="button" data-close="help" aria-label="关闭说明"><span>ESC</span><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      </header>
+      <div class="help-body">
+        <div class="help-cols">
+          <section class="help-col">
+            <h3><span>01</span> 操作流程</h3>
+            <ol>
+              <li><b>选定弹头</b> — 点击「打开弹头库」或按 <kbd>W</kbd>，从 8 种弹头中载入标称当量。</li>
+              <li><b>调整参数</b> — 拖动对数当量滑块、切换空爆／触地、设定起爆高度、风矢与暴露人口密度，地图与读数实时联动。</li>
+              <li><b>标记爆心</b> — 点击地图任意位置，拖动准星，或搜索城市／地点，也可直接输入经纬度。</li>
+              <li><b>触发推演</b> — 单击底部「起爆」按钮，进入光学观测序列；按 <kbd>Space</kbd> 或点击右上角「跳过并直接看结果」可跳过，随后在地图上查看爆后效应与冲击波时间轴（波至倒计时 / 正压持续）。</li>
+              <li><b>查看图层</b> — 点击右侧效应矩阵中的任意行可开关对应地图图层；<kbd>F</kbd> 重新取景。</li>
+              <li><b>对比当量</b> — 在「当量」一栏点击「对比 B」，叠加第二组冷蓝虚线效应环；B 按自身最优空爆计算，面板实时给出两者 5 psi 半径之比。</li>
+            </ol>
+          </section>
+          <section class="help-col">
+            <h3><span>02</span> 模型与来源</h3>
+            <ul>
+              <li><b>冲击波</b> — CEX-62.2 多项式拟合（Glasstone &amp; Dolan 1977）：触地半径、最优空爆半径与最优爆高；任意爆高在两者间插值，超过最优爆高后按椭球衰减。</li>
+              <li><b>热辐射</b> — 一／二／三度烧伤阈值随当量变化，按 2-108 关系求斜距，空爆按勾股关系折算为地面投影半径。</li>
+              <li><b>早期核辐射</b> — 2-115／2-116 剂量—距离拟合，计算 500 rem 与 100 rem 等值线；大当量空爆的爆高可能超过 500 rem 斜距，此时地面不再出现该等值线。</li>
+              <li><b>沉降羽流</b> — 简化参数模型：触地爆与低于“可忽略沉降高度”的空爆产生羽流；风速与风向改变下风向长度与宽度。</li>
+              <li><b>伤亡</b> — 均质人口密度环带模型，按分区致死／致伤率估算，仅作数量级参考。</li>
+            </ul>
+          </section>
+          <section class="help-col">
+            <h3><span>03</span> 快捷键与声明</h3>
+            <dl class="keys">
+              <dt><kbd>W</kbd></dt><dd>打开弹头库</dd>
+              <dt><kbd>/</kbd></dt><dd>聚焦地点搜索</dd>
+              <dt><kbd>F</kbd></dt><dd>适应效应范围</dd>
+              <dt><kbd>Space</kbd></dt><dd>跳过光学观测序列</dd>
+              <dt><kbd>Esc</kbd></dt><dd>关闭弹窗 / 搜索</dd>
+            </dl>
+            <p class="help-warn">本工具为教育与推演用途的<b>简化物理模型</b>，不构成任何作战、防护、医疗或应急决策建议。页面不含真实事件或地点预设，默认爆心位于公海无人区域；本工具不代表、也不鼓励对任何国家、城市或人群的针对或伤害。真实核爆效应受地形、气象、建筑结构、爆高与武器设计等大量因素影响，此处数值均为估算。</p>
+            <p class="help-credit">方法参考：Fletcher et al., CEX-62.2 (1953)；Glasstone &amp; Dolan, <i>The Effects of Nuclear Weapons</i> (1977)；A. Wellerstein, NUKEMAP。地图影像 © Esri, Maxar, Earthstar Geographics。字体 Barlow Condensed / IBM Plex Mono (OFL)。</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <script src="assets/leaflet.js"></script>
+  <script src="assets/world-land.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/cinema.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

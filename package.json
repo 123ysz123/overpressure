@@ -1,0 +1,32 @@
+{
+  "name": "@123ysz123/overpressure",
+  "version": "1.0.0",
+  "description": "核爆效应模拟台：纯前端交互式核爆效应估算与可视化",
+  "homepage": "https://123ysz123.github.io/overpressure/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/123ysz123/overpressure.git"
+  },
+  "bugs": {
+    "url": "https://github.com/123ysz123/overpressure/issues"
+  },
+  "author": "123ysz123 (https://github.com/123ysz123)",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "index.html",
+    "css/",
+    "js/",
+    "assets/",
+    "docs/",
+    "tests/",
+    "dist/overpressure-v1.0.0.zip",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
